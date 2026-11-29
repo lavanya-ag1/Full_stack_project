@@ -97,6 +97,71 @@ const login = async (req, res) => {
   }
 };
 
+// Get Current Logged-in User Profile
+const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    res.status(200).json({ user });
+  } catch (error) {
+    console.error("Get user profile error:", error);
+    res.status(500).json({ message: "Server error fetching user profile" });
+  }
+};
+
+// Change Password Controller
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmNewPassword } = req.body;
+
+    if (!newPassword || !confirmNewPassword) {
+      return res.status(400).json({ message: "Please provide your new password and confirmation" });
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      return res.status(400).json({ message: "New passwords do not match" });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters long" });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // If user has googleId and no password set, they are Google OAuth only
+    if (user.googleId && !user.password) {
+      return res.status(400).json({
+        message: "Signed in via Google. Password change is not required.",
+      });
+    }
+
+    // Verify current password
+    if (!currentPassword) {
+      return res.status(400).json({ message: "Please provide your current password" });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: "Incorrect current password" });
+    }
+
+    // Hash and update new password
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
+    await user.save();
+
+    res.status(200).json({ message: "Password updated successfully" });
+  } catch (error) {
+    console.error("Change password error:", error);
+    res.status(500).json({ message: "Server error updating password" });
+  }
+};
+
 // Google OAuth Callback Handler
 const googleCallback = (req, res) => {
   try {
@@ -133,6 +198,8 @@ const logout = (req, res) => {
 module.exports = {
   signup,
   login,
+  getMe,
+  changePassword,
   googleCallback,
   logout,
 };
