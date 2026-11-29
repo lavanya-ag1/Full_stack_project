@@ -7,6 +7,7 @@ const {
   login,
   getMe,
   changePassword,
+  redeemEarnings,
   googleCallback,
   logout,
 } = require("../controllers/userController");
@@ -21,6 +22,9 @@ router.get("/me", authMiddleware, getMe);
 
 // Change password route
 router.post("/change-password", authMiddleware, changePassword);
+
+// Redeem payments route
+router.post("/redeem", authMiddleware, redeemEarnings);
 
 // Google OAuth login route (initiates authentication)
 router.get(

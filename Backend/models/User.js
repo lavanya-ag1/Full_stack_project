@@ -23,6 +23,27 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    redeemHistory: [
+      {
+        amount: {
+          type: Number,
+          required: true,
+        },
+        upiId: {
+          type: String,
+          required: true,
+        },
+        status: {
+          type: String,
+          enum: ["Pending", "Completed", "Processing"],
+          default: "Completed",
+        },
+        requestedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   {
     timestamps: true,

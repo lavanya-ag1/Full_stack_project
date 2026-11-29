@@ -104,7 +104,12 @@ const getMe = async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.status(200).json({ user });
+    res.status(200).json({
+      user: {
+        ...user.toObject(),
+        hasPassword: Boolean(user.password),
+      },
+    });
   } catch (error) {
     console.error("Get user profile error:", error);
     res.status(500).json({ message: "Server error fetching user profile" });
@@ -162,6 +167,55 @@ const changePassword = async (req, res) => {
   }
 };
 
+// Redeem Payment Controller
+const redeemEarnings = async (req, res) => {
+  try {
+    const { upiId, amount } = req.body;
+
+    if (!upiId || !upiId.trim()) {
+      return res.status(400).json({ message: "Please provide a valid UPI ID" });
+    }
+
+    const redeemAmount = Number(amount);
+    if (isNaN(redeemAmount) || redeemAmount <= 0) {
+      return res.status(400).json({ message: "Please provide a valid amount to redeem" });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Check if user has sufficient earnings
+    const currentEarnings = Number(user.earnings || 0);
+    if (redeemAmount > currentEarnings) {
+      return res.status(400).json({
+        message: `Insufficient earnings. Your current balance is $${currentEarnings.toFixed(2)}.`,
+      });
+    }
+
+    // Deduct amount from user earnings and add to redeem history
+    user.earnings = Math.max(0, currentEarnings - redeemAmount);
+    user.redeemHistory.unshift({
+      amount: redeemAmount,
+      upiId: upiId.trim(),
+      status: "Pending",
+      requestedAt: new Date(),
+    });
+
+    await user.save();
+
+    res.status(200).json({
+      message: "Redemption successful! Funds will be transferred to your UPI ID.",
+      earnings: user.earnings,
+      redeemHistory: user.redeemHistory,
+    });
+  } catch (error) {
+    console.error("Redeem earnings error:", error);
+    res.status(500).json({ message: "Server error processing redemption" });
+  }
+};
+
 // Google OAuth Callback Handler
 const googleCallback = (req, res) => {
   try {
@@ -200,6 +254,7 @@ module.exports = {
   login,
   getMe,
   changePassword,
+  redeemEarnings,
   googleCallback,
   logout,
 };
