@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { sendPayoutCompletedEmail } = require("../utils/sendEmail");
 
 // Cookie configuration
 const COOKIE_OPTIONS = {
@@ -308,8 +309,23 @@ const markRedeemCompleted = async (req, res) => {
     redeemItem.status = "Completed";
     await user.save();
 
+    // Send confirmation email to the user (non-blocking if SMTP fails)
+    let emailSent = false;
+    try {
+      emailSent = await sendPayoutCompletedEmail({
+        to: user.email,
+        name: user.name,
+        amount: redeemItem.amount,
+        upiId: redeemItem.upiId,
+        requestedAt: redeemItem.requestedAt,
+      });
+    } catch (mailError) {
+      console.error("Failed to send payout completion email:", mailError);
+    }
+
     res.status(200).json({
       message: "Redeem request marked as Completed",
+      emailSent,
       redeem: redeemItem,
     });
   } catch (error) {
