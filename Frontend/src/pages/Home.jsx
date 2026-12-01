@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import CreateLinkModal from "../components/CreateLinkModal";
@@ -11,6 +11,9 @@ function Home() {
   const [links, setLinks] = useState([]);
   const [loadingLinks, setLoadingLinks] = useState(true);
   const [user, setUser] = useState(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef(null);
 
   const navigate = useNavigate();
   const backendUrl = (import.meta.env.BACKEND || "http://localhost:5000").replace(/\/$/, "");
@@ -68,6 +71,35 @@ function Home() {
     fetchCurrentUser();
     fetchUserLinks();
   }, []);
+
+  useEffect(() => {
+    if (isSearchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isSearchOpen]);
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const filteredLinks = trimmedQuery
+    ? links.filter((link) => {
+        const shortCode = (link.shortCode || "").toLowerCase();
+        const shortUrl = (link.shortUrl || "").toLowerCase();
+        const originalUrl = (link.originalUrl || "").toLowerCase();
+        return (
+          shortCode.includes(trimmedQuery) ||
+          shortUrl.includes(trimmedQuery) ||
+          originalUrl.includes(trimmedQuery)
+        );
+      })
+    : links;
+
+  const handleToggleSearch = () => {
+    if (isSearchOpen) {
+      setSearchQuery("");
+      setIsSearchOpen(false);
+    } else {
+      setIsSearchOpen(true);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -142,13 +174,52 @@ function Home() {
               <span>Create Link</span>
             </button>
 
-            {/* Search Icon */}
-            <button type="button" className="header-icon-btn" title="Search">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </button>
+            {/* Search Input & Toggle Icon */}
+            <div className={`header-search-wrapper ${isSearchOpen ? "open" : ""}`}>
+              {isSearchOpen && (
+                <div className="header-search-box">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    className="header-search-input"
+                    placeholder="Search links or short codes..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setSearchQuery("");
+                        setIsSearchOpen(false);
+                      }
+                    }}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="header-search-clear"
+                      onClick={() => {
+                        setSearchQuery("");
+                        searchInputRef.current?.focus();
+                      }}
+                      title="Clear search"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className={`header-icon-btn ${isSearchOpen ? "active" : ""}`}
+                title={isSearchOpen ? "Close search" : "Search"}
+                onClick={handleToggleSearch}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </button>
+            </div>
 
             {/* Help Icon */}
             <button type="button" className="header-icon-btn" title="Help & Support">
@@ -229,19 +300,38 @@ function Home() {
             </div>
           </div>
 
-          {/* Conditional Display: List vs Empty State */}
+          {/* Conditional Display: List vs Empty Search vs Empty State */}
           {links.length > 0 ? (
-            /* Links List Container */
-            <div className="links-list-container">
-              {links.map((link) => (
-                <LinkItem
-                  key={link._id || link.shortCode}
-                  link={link}
-                  user={user}
-                  onDelete={handleDeleteLink}
-                />
-              ))}
-            </div>
+            filteredLinks.length > 0 ? (
+              /* Links List Container */
+              <div className="links-list-container">
+                {filteredLinks.map((link) => (
+                  <LinkItem
+                    key={link._id || link.shortCode}
+                    link={link}
+                    user={user}
+                    onDelete={handleDeleteLink}
+                  />
+                ))}
+              </div>
+            ) : (
+              /* No Search Matches Card */
+              <div className="dashboard-card">
+                <h2 className="dashboard-card-title">No matching links found</h2>
+                <p className="dashboard-card-subtitle">
+                  No short links matched &ldquo;{searchQuery}&rdquo;. Try another keyword or clear your search.
+                </p>
+                <div className="dashboard-card-actions">
+                  <button
+                    type="button"
+                    className="btn-card-secondary"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    Clear search
+                  </button>
+                </div>
+              </div>
+            )
           ) : (
             /* Empty State Card matching screenshot */
             <div className="dashboard-card">
