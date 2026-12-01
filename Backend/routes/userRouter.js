@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const passport = require("passport");
 const authMiddleware = require("../middleware/authMiddleware");
+const adminMiddleware = require("../middleware/adminMiddleware");
 const {
   signup,
   login,
@@ -10,6 +11,8 @@ const {
   redeemEarnings,
   googleCallback,
   logout,
+  getAllRedeemHistory,
+  markRedeemCompleted,
 } = require("../controllers/userController");
 
 // Standard email/password routes
@@ -25,6 +28,15 @@ router.post("/change-password", authMiddleware, changePassword);
 
 // Redeem payments route
 router.post("/redeem", authMiddleware, redeemEarnings);
+
+// Admin routes for managing all users' redeem requests
+router.get("/admin/redeems", authMiddleware, adminMiddleware, getAllRedeemHistory);
+router.patch(
+  "/admin/redeems/:userId/:redeemId/complete",
+  authMiddleware,
+  adminMiddleware,
+  markRedeemCompleted
+);
 
 // Google OAuth login route (initiates authentication)
 router.get(

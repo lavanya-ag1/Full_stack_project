@@ -19,6 +19,10 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
     },
+    isAdmin: {
+      type: Boolean,
+      default: false,
+    },
     earnings: {
       type: Number,
       default: 0,

@@ -1,9 +1,37 @@
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import treeLogo from "../assets/tree-logo.png";
 
 function Sidebar({ activeTab }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const backendUrl = (import.meta.env.BACKEND || "http://localhost:5000").replace(/\/$/, "");
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkAdmin = async () => {
+      try {
+        const res = await fetch(`${backendUrl}/api/user/me`, {
+          method: "GET",
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted) {
+            setIsAdmin(Boolean(data.user?.isAdmin));
+          }
+        }
+      } catch {
+        // Ignore silently
+      }
+    };
+    checkAdmin();
+    return () => {
+      isMounted = false;
+    };
+  }, [backendUrl]);
 
   // Determine current active item based on prop or route pathname
   const currentTab =
@@ -12,6 +40,8 @@ function Sidebar({ activeTab }) {
       ? "revenue"
       : location.pathname === "/settings"
       ? "settings"
+      : location.pathname === "/admin"
+      ? "admin"
       : "dashboard");
 
   return (
@@ -84,6 +114,20 @@ function Sidebar({ activeTab }) {
           </svg>
           <span>Settings</span>
         </button>
+
+        {/* Admin Panel Item (visible only for admins) */}
+        {isAdmin && (
+          <button
+            type="button"
+            className={`nav-item ${currentTab === "admin" ? "active" : ""}`}
+            onClick={() => navigate("/admin")}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>Admin Panel</span>
+          </button>
+        )}
       </nav>
     </aside>
   );

@@ -1367,3 +1367,133 @@ body {
   background-color: #e6f4ea;
   color: #233c3a;
 }
+
+/* Admin Panel Styles */
+.admin-table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.admin-filter-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-filter-tab {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-filter-tab:hover {
+  background-color: #f9fafb;
+}
+
+.admin-filter-tab.active {
+  background-color: #233c3a;
+  color: #ffffff;
+  border-color: #233c3a;
+}
+
+.admin-search-input {
+  width: 260px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+}
+
+.admin-search-input:focus {
+  border-color: #233c3a;
+  box-shadow: 0 0 0 3px rgba(35, 60, 58, 0.1);
+}
+
+.admin-user-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-user-cell strong {
+  color: #111827;
+  font-size: 13.5px;
+}
+
+.admin-user-cell span {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.admin-upi-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-upi-cell code {
+  background-color: #f3f4f6;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: #1f2937;
+}
+
+.admin-copy-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #374151;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-copy-btn:hover {
+  background-color: #f3f4f6;
+}
+
+.admin-complete-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  background-color: #233c3a;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.admin-complete-btn:hover:not(:disabled) {
+  background-color: #1a2d2b;
+}
+
+.admin-complete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-done-label {
+  color: #137333;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-empty-state {
+  text-align: center;
+  padding: 36px 16px;
+  color: #6b7280;
+  font-size: 14px;
+}

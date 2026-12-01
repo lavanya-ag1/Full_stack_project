@@ -249,6 +249,75 @@ const logout = (req, res) => {
   res.status(200).json({ message: "Logged out successfully" });
 };
 
+// Admin: Get all users' redeem history
+const getAllRedeemHistory = async (req, res) => {
+  try {
+    const users = await User.find({ "redeemHistory.0": { $exists: true } }).select(
+      "name email earnings redeemHistory"
+    );
+
+    const redeems = [];
+    for (const u of users) {
+      for (const item of u.redeemHistory) {
+        redeems.push({
+          redeemId: item._id,
+          userId: u._id,
+          userName: u.name,
+          userEmail: u.email,
+          userEarnings: u.earnings || 0,
+          amount: item.amount,
+          upiId: item.upiId,
+          status: item.status,
+          requestedAt: item.requestedAt,
+        });
+      }
+    }
+
+    // Sort newest requests first
+    redeems.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
+
+    res.status(200).json({ redeems });
+  } catch (error) {
+    console.error("Get all redeem history error:", error);
+    res.status(500).json({ message: "Server error fetching redeem history" });
+  }
+};
+
+// Admin: Mark a redeem request as Completed
+const markRedeemCompleted = async (req, res) => {
+  try {
+    const { userId, redeemId } = req.params;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const redeemItem = user.redeemHistory.id(redeemId);
+    if (!redeemItem) {
+      return res.status(404).json({ message: "Redeem request not found" });
+    }
+
+    if (redeemItem.status === "Completed") {
+      return res.status(200).json({
+        message: "Redeem request is already marked as Completed",
+        redeem: redeemItem,
+      });
+    }
+
+    redeemItem.status = "Completed";
+    await user.save();
+
+    res.status(200).json({
+      message: "Redeem request marked as Completed",
+      redeem: redeemItem,
+    });
+  } catch (error) {
+    console.error("Mark redeem completed error:", error);
+    res.status(500).json({ message: "Server error updating redeem status" });
+  }
+};
+
 module.exports = {
   signup,
   login,
@@ -257,4 +326,6 @@ module.exports = {
   redeemEarnings,
   googleCallback,
   logout,
+  getAllRedeemHistory,
+  markRedeemCompleted,
 };
