@@ -2,6 +2,7 @@
 
 A full-stack URL shortener with link analytics, QR code generation, click-based monetization, UPI payout redemption, and an admin panel with email notifications.
 
+**Live Website:** [https://linktree-omega-blue.vercel.app/]
 ---
 
 ## Features
